@@ -3,6 +3,7 @@ import * as dotenv from 'dotenv';
 import path from 'path';
 import colors from 'picocolors';
 import { log, LogLevel } from 'utils/logger.js';
+import { toError } from 'utils/errors.js';
 
 // Function to check if required environment variables are set in .env.local
 export default function checkEnvVars(envVars: string[]): boolean {
@@ -11,12 +12,18 @@ export default function checkEnvVars(envVars: string[]): boolean {
     const filePath = path.resolve(cwd, '.env.local');
     // Check if .env.local file exists
     if (!fs.existsSync(filePath)) {
-        console.error('.env.local file does not exist.');
+        log('.env.local file does not exist.', LogLevel.error);
         return false;
     }
 
     // Read and parse the .env.local file
-    const envConfig = dotenv.parse(fs.readFileSync(filePath));
+    let envConfig: dotenv.DotenvParseOutput;
+    try {
+        envConfig = dotenv.parse(fs.readFileSync(filePath));
+    } catch (error) {
+        log(`Failed to read ${filePath}: ${toError(error).message}`, LogLevel.error);
+        return false;
+    }
 
     // Check each required environment variable
     const missingVars: string[] = [];

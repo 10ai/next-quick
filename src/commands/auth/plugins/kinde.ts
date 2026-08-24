@@ -62,7 +62,7 @@ const kinde: Plugin = {
             'KINDE_POST_LOGIN_REDIRECT_URL',
         ];
         while (!finishedEnv) {
-            await inquirer.prompt([
+            const answers = await inquirer.prompt([
                 {
                     type: 'confirm',
                     name: 'done',
@@ -71,10 +71,14 @@ const kinde: Plugin = {
                 },
             ]);
 
+            if (!answers.done) {
+                log('Finish adding the env variables above, then run next-quick auth again.', LogLevel.warn);
+                return;
+            }
+
             if (checkEnvVars(requiredEnvVars)) {
                 log('Auth is now set up. It was that easy! 🎉', LogLevel.success, undefined, true);
                 finishedEnv = true;
-                break;
             }
         }
     },

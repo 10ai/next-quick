@@ -4,35 +4,44 @@ import colors from 'picocolors';
 import fs from 'fs';
 import path from 'path';
 import { log, LogLevel, LogColor } from 'utils/logger.js';
+import { withContext } from 'utils/errors.js';
 
-export default function installPlugins(plugins: PluginRegistry) {
+/**
+ * Looks up a plugin by name, failing loudly when it is disabled in the command's plugin config.
+ */
+export function requirePlugin(plugins: PluginRegistry, pluginName: string) {
+    const plugin = plugins[pluginName];
+    if (!plugin) {
+        throw new Error(`Plugin ${pluginName} is not available. Enable it in the command's plugins/config.json.`);
+    }
+    return plugin;
+}
+
+export default async function installPlugins(plugins: PluginRegistry) {
     const cyan = colors.cyan;
     log('Installing additional plugins...');
     const packageJsonAdditions = {};
 
-    Object.keys(plugins).forEach((pluginName) => {
+    for (const pluginName of Object.keys(plugins)) {
+        log(`- ${cyan(pluginName)}`);
         try {
-            log(`- ${cyan(pluginName)}`);
-            const plugin = plugins[pluginName];
-            plugin.install(packageJsonAdditions);
+            await plugins[pluginName].install(packageJsonAdditions);
         } catch (error) {
-            console.error(`Failed to initialize plugin ${pluginName}:`, error);
+            throw withContext(`Failed to install plugin ${pluginName}`, error);
         }
-    });
+    }
     // Add new JSON to package.json all at once
     applyPackageJsonAdditions(packageJsonAdditions);
 }
 
 function applyPackageJsonAdditions(updates: StringIndexableObject) {
     const packageJsonPath = path.join(process.cwd(), 'package.json');
-    let content = '';
+    let packageJson: StringIndexableObject;
     try {
-        content = fs.readFileSync(packageJsonPath, 'utf8');
-    } catch (e) {
-        console.error('Failed to read package.json:', e);
-        return;
+        packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
+    } catch (error) {
+        throw withContext(`Failed to read ${packageJsonPath}`, error);
     }
-    const packageJson = JSON.parse(content);
 
     // Iterate over the updates object and merge each section into packageJson
     Object.keys(updates).forEach((key) => {
@@ -48,8 +57,8 @@ function applyPackageJsonAdditions(updates: StringIndexableObject) {
     // Write the updated package.json back
     try {
         fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2), 'utf8');
-    } catch (e) {
-        console.error('Failed to write package.json:', e);
+    } catch (error) {
+        throw withContext(`Failed to write ${packageJsonPath}`, error);
     }
     log(`package.json has been updated.`, LogLevel.checkmark, LogColor.cyan, true);
 }

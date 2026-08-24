@@ -2,6 +2,7 @@ import { execSync } from 'child_process';
 import inquirer from 'inquirer';
 import colors from 'picocolors';
 import { log, LogLevel } from 'utils/logger.js';
+import { withContext } from 'utils/errors.js';
 
 /**
  * Validates the current Git repository status to ensure that the project can be deployed.
@@ -49,21 +50,29 @@ function isGitRepository() {
 
 function hasRemote() {
     try {
-        const result = execSync('git remote', { encoding: 'utf8' });
+        const result = execSync('git remote', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
         return result.trim().length > 0;
-    } catch {
-        return false;
+    } catch (error) {
+        throw withContext('Failed to list Git remotes', error);
     }
 }
 
 function hasUnpushedChanges(silent: boolean): boolean {
+    let status: string;
     try {
-        execSync('git diff --quiet && git diff --staged --quiet', { stdio: 'ignore' });
-        return false;
-    } catch {
-        !silent && console.warn("You have uncommitted changes that won't be reflected in the deployment.");
-        return true;
+        // --untracked-files=no: only tracked, uncommitted changes matter for a deployment
+        status = execSync('git status --porcelain --untracked-files=no', {
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'pipe'],
+        });
+    } catch (error) {
+        throw withContext('Failed to read Git status', error);
     }
+    const hasChanges = status.trim().length > 0;
+    if (hasChanges && !silent) {
+        log("You have uncommitted changes that won't be reflected in the deployment.", LogLevel.warn);
+    }
+    return hasChanges;
 }
 
 export { validateGitHubStatus, isGitRepository, hasRemote, hasUnpushedChanges };

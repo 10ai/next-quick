@@ -2,6 +2,7 @@ import { Plugin } from 'types/plugin.js';
 import fs from 'fs';
 import path from 'path';
 import { NPM } from 'utils/package-manager.js';
+import { withContext } from 'utils/errors.js';
 
 const VERBOSE = false;
 
@@ -28,8 +29,7 @@ function updateEslintConfig(projectPath: string) {
     try {
         eslintConfig = JSON.parse(fs.readFileSync(eslintConfigPath, 'utf8'));
     } catch (error) {
-        console.error('Failed to read ESLint config:', error);
-        return;
+        throw withContext(`Failed to read ESLint config at ${eslintConfigPath}`, error);
     }
 
     // Ensure 'extends' is an array and includes Prettier configs
