@@ -6,6 +6,7 @@ node_modules/
 # Ignore test-related files
 /coverage.data
 /coverage/
+/src/utils/template/fixture/
 
 # Build files
 /dist

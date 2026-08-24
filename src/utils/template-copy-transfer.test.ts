@@ -6,9 +6,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 describe('templateCopyTransfer', () => {
     const directories: string[] = [];
+    const fixtureRoots: string[] = [];
 
     afterEach(async () => {
-        await Promise.all(directories.splice(0).map((directory) => fs.rm(directory, { recursive: true, force: true })));
+        await Promise.all(
+            [...directories.splice(0), ...fixtureRoots.splice(0)].map((directory) =>
+                fs.rm(directory, { recursive: true, force: true })
+            )
+        );
         vi.restoreAllMocks();
     });
 
@@ -16,7 +21,8 @@ describe('templateCopyTransfer', () => {
         const targetRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'next-quick-transfer-'));
         directories.push(targetRoot);
         const fixtureRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'template', 'fixture');
-        directories.push(path.dirname(fixtureRoot));
+        fixtureRoots.push(fixtureRoot);
+        await fs.rm(fixtureRoot, { recursive: true, force: true });
         await fs.mkdir(path.join(fixtureRoot, 'nested', 'deep'), { recursive: true });
         await fs.writeFile(path.join(fixtureRoot, 'root.txt'), 'root');
         await fs.writeFile(path.join(fixtureRoot, 'nested', 'deep', 'file.txt'), 'nested');
