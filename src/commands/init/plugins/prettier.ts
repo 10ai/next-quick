@@ -1,7 +1,9 @@
 import { Plugin } from 'types/plugin.js';
-import fs from 'fs';
 import path from 'path';
 import { NPM } from 'utils/package-manager.js';
+import { readJsonFile, writeJsonFile } from 'utils/fs/json-file.js';
+import writeProjectFile from 'utils/fs/write-project-file.js';
+import { StringIndexableObject } from 'types/shared.js';
 
 const VERBOSE = false;
 
@@ -24,11 +26,8 @@ const prettier: Plugin = {
 function updateEslintConfig(projectPath: string) {
     const eslintConfigPath = path.join(projectPath, '.eslintrc.json'); // Adjust based on actual ESLint config file name
 
-    let eslintConfig;
-    try {
-        eslintConfig = JSON.parse(fs.readFileSync(eslintConfigPath, 'utf8'));
-    } catch (error) {
-        console.error('Failed to read ESLint config:', error);
+    const eslintConfig = readJsonFile<StringIndexableObject>(eslintConfigPath);
+    if (!eslintConfig) {
         return;
     }
 
@@ -37,7 +36,7 @@ function updateEslintConfig(projectPath: string) {
     eslintConfig.extends = [...extendsArray, 'plugin:prettier/recommended'];
 
     // Write the updated configuration back to the file
-    fs.writeFileSync(eslintConfigPath, JSON.stringify(eslintConfig, null, 2), 'utf8');
+    writeJsonFile(eslintConfigPath, eslintConfig);
 
     VERBOSE && console.log('ESLint configuration updated to include Prettier.');
 }
@@ -56,18 +55,17 @@ function createPrettierConfig(projectPath: string) {
         jsxSingleQuote: true,
     };
 
-    const configPath = path.join(projectPath, '.prettierrc');
-    fs.writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf8');
+    writeJsonFile(path.join(projectPath, '.prettierrc'), config);
 
     VERBOSE && console.log('Prettier configuration created.');
 }
 
 function createPrettierIgnore(projectPath: string) {
-    fs.writeFileSync(
-        path.join(projectPath, '.prettierignore'),
+    writeProjectFile(
+        '.prettierignore',
         `
 `,
-        { encoding: 'utf8' }
+        { projectPath }
     );
 }
 

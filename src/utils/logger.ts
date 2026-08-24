@@ -96,3 +96,10 @@ export function log(
         console.log('');
     }
 }
+
+/**
+ * Logs an error alongside its cause.
+ */
+export function logFailure(text: string, error: unknown) {
+    log(`${text}: ${error instanceof Error ? error.message : error}`, LogLevel.error);
+}

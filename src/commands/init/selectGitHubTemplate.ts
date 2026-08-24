@@ -1,10 +1,8 @@
 import fs from 'fs';
-import path from 'path';
 import execAsync from 'utils/exec-async.js';
+import writeProjectFile from 'utils/fs/write-project-file.js';
 
-const templates = [
-    { name: 'None', url: 'None' },
-];
+const templates = [{ name: 'None', url: 'None' }];
 
 const prompt = {
     type: 'list',
@@ -37,11 +35,8 @@ async function cloneTemplate(githubUrl: string, projectName: string): Promise<vo
 
 function createDefaultTemplate(projectName: string, projectPath: string) {
     fs.mkdirSync(projectPath, { recursive: true });
-    fs.writeFileSync(
-        path.join(projectPath, 'README.md'),
-        `# ${projectName}\n\nProject initialized with NextJS CLI.`
-    );
-    fs.writeFileSync(path.join(projectPath, 'config.json'), '{}');
+    writeProjectFile('README.md', `# ${projectName}\n\nProject initialized with NextJS CLI.`, { projectPath });
+    writeProjectFile('config.json', '{}', { projectPath });
 }
 
 export default { prompt, action };

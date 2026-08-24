@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { execSync } from 'child_process';
+import runCommand from 'utils/exec.js';
 import { log, LogLevel, LogColor } from 'utils/logger.js';
 
 function isGitRepositorySimpleCheck(directory: string) {
@@ -9,7 +9,7 @@ function isGitRepositorySimpleCheck(directory: string) {
 
 export default function setupGitRepo(directory: string) {
     if (!isGitRepositorySimpleCheck(directory)) {
-        execSync('git init', { cwd: directory, stdio: 'inherit' });
+        runCommand('git init', { cwd: directory });
         log('Initialized a new Git repository.', LogLevel.checkmark, LogColor.cyan, undefined, true);
     } else {
         log('Existing Git repository found.', LogLevel.checkmark, LogColor.cyan, undefined, true);

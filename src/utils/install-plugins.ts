@@ -1,9 +1,9 @@
 import { PluginRegistry } from 'types/plugin.js';
 import { StringIndexableObject } from 'types/shared.js';
 import colors from 'picocolors';
-import fs from 'fs';
 import path from 'path';
-import { log, LogLevel, LogColor } from 'utils/logger.js';
+import { log, logFailure, LogLevel, LogColor } from 'utils/logger.js';
+import { readJsonFile, writeJsonFile } from 'utils/fs/json-file.js';
 
 export default function installPlugins(plugins: PluginRegistry) {
     const cyan = colors.cyan;
@@ -16,7 +16,7 @@ export default function installPlugins(plugins: PluginRegistry) {
             const plugin = plugins[pluginName];
             plugin.install(packageJsonAdditions);
         } catch (error) {
-            console.error(`Failed to initialize plugin ${pluginName}:`, error);
+            logFailure(`Failed to initialize plugin ${pluginName}`, error);
         }
     });
     // Add new JSON to package.json all at once
@@ -25,14 +25,10 @@ export default function installPlugins(plugins: PluginRegistry) {
 
 function applyPackageJsonAdditions(updates: StringIndexableObject) {
     const packageJsonPath = path.join(process.cwd(), 'package.json');
-    let content = '';
-    try {
-        content = fs.readFileSync(packageJsonPath, 'utf8');
-    } catch (e) {
-        console.error('Failed to read package.json:', e);
+    const packageJson = readJsonFile<StringIndexableObject>(packageJsonPath);
+    if (!packageJson) {
         return;
     }
-    const packageJson = JSON.parse(content);
 
     // Iterate over the updates object and merge each section into packageJson
     Object.keys(updates).forEach((key) => {
@@ -46,10 +42,8 @@ function applyPackageJsonAdditions(updates: StringIndexableObject) {
     });
 
     // Write the updated package.json back
-    try {
-        fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2), 'utf8');
-    } catch (e) {
-        console.error('Failed to write package.json:', e);
+    if (!writeJsonFile(packageJsonPath, packageJson)) {
+        return;
     }
     log(`package.json has been updated.`, LogLevel.checkmark, LogColor.cyan, true);
 }

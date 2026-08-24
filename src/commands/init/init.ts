@@ -1,7 +1,6 @@
 import fs from 'fs';
 import path from 'path';
 import inquirer from 'inquirer';
-import { execSync } from 'child_process';
 import { chdir } from 'process';
 import installPlugins from 'utils/install-plugins.js';
 import colors from 'picocolors';
@@ -10,7 +9,10 @@ import createCommand from '../createCommand.js';
 import { ICommand } from 'types/ICommand.js';
 import allPlugins from './plugins/index.js';
 import pluginConfigFile from './plugins/config.json';
-import { log, LogLevel, LogColor, command } from 'utils/logger.js';
+import { log, logFailure, LogLevel, LogColor, command } from 'utils/logger.js';
+import runCommand from 'utils/exec.js';
+import { writeJsonFile } from 'utils/fs/json-file.js';
+import writeProjectFile from 'utils/fs/write-project-file.js';
 
 /**
  * Initializes a new project by prompting the user for a project name and a GitHub template.
@@ -22,8 +24,8 @@ const initProject: ICommand = createCommand({
     pluginConfigFile,
     action: async (context) => {
         const { cyan } = colors;
-        inquirer
-            .prompt([
+        try {
+            const answers = await inquirer.prompt([
                 {
                     type: 'input',
                     name: 'projectName',
@@ -40,56 +42,43 @@ const initProject: ICommand = createCommand({
                         return 'Project name must be all lowercase and can only include letters, numbers, underscores, and hyphens.';
                     },
                 },
-            ])
-            .then(async (answers) => {
-                try {
-                    const projectName = answers.projectName;
-                    const projectPath = path.join(process.cwd(), projectName);
-                    const configPath = path.join(projectPath, '.nextquickrc');
-                    // const defaultConfig = { projectName, projectPath };
-                    const defaultConfig = { projectName };
+            ]);
 
-                    if (!fs.existsSync(projectPath)) {
-                        fs.mkdirSync(projectPath, { recursive: true });
-                    }
+            const projectName = answers.projectName;
+            const projectPath = path.join(process.cwd(), projectName);
+            const configPath = path.join(projectPath, '.nextquickrc');
+            const defaultConfig = { projectName };
 
-                    createNextApp(projectPath);
+            if (!fs.existsSync(projectPath)) {
+                fs.mkdirSync(projectPath, { recursive: true });
+            }
 
-                    chdir(projectPath);
+            createNextApp(projectPath);
 
-                    setupGitRepo(projectPath);
+            chdir(projectPath);
 
-                    // Create an .env.local file
-                    const envLocalPath = path.join(projectPath, '.env.local');
-                    fs.writeFileSync(envLocalPath, '', 'utf-8');
+            setupGitRepo(projectPath);
 
-                    installPlugins(context.plugins);
+            // Create an .env.local file
+            writeProjectFile('.env.local', '', { projectPath });
 
-                    execSync('npm run prettier', { stdio: 'inherit' });
+            installPlugins(context.plugins);
 
-                    fs.writeFileSync(configPath, JSON.stringify(defaultConfig, null, 2), 'utf-8');
-                    log(
-                        `Config file .nextquickrc created in ${configPath}`,
-                        LogLevel.checkmark,
-                        LogColor.cyan,
-                        true,
-                        true
-                    );
-                    log(`Project ${cyan(projectName)} initialized.`, LogLevel.checkmark);
-                    log(`Run ${command(`cd ${projectName}`)} then run ${command('next-quick')} to view new commands.`);
-                } catch (error) {
-                    console.error('Failed to initialize project:', error);
-                }
-            })
-            .catch((error) => {
-                console.error('Failed to prompt:', error);
-            });
+            runCommand('npm run prettier');
+
+            writeJsonFile(configPath, defaultConfig);
+            log(`Config file .nextquickrc created in ${configPath}`, LogLevel.checkmark, LogColor.cyan, true, true);
+            log(`Project ${cyan(projectName)} initialized.`, LogLevel.checkmark);
+            log(`Run ${command(`cd ${projectName}`)} then run ${command('next-quick')} to view new commands.`);
+        } catch (error) {
+            logFailure('Failed to initialize project', error);
+        }
     },
 });
 
 function createNextApp(projectPath: string) {
     const FLAGS = '--use-npm --typescript --tailwind  --eslint --app --src-dir --import-alias "@/*"';
-    execSync(`npx create-next-app@latest . ${FLAGS}`, { cwd: projectPath, stdio: 'inherit' });
+    runCommand(`npx create-next-app@latest . ${FLAGS}`, { cwd: projectPath });
 }
 
 export default initProject;

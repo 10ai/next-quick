@@ -1,9 +1,8 @@
 import { Plugin } from 'types/plugin.js';
 import { NPM } from 'utils/package-manager.js';
 import config from './config.json';
-import fs from 'fs';
-import path from 'path';
-import { execSync } from 'child_process';
+import writeProjectFile from 'utils/fs/write-project-file.js';
+import runCommand from 'utils/exec.js';
 
 /**
  * Set up husky pre-commit hooks
@@ -15,8 +14,8 @@ const husky: Plugin = {
         NPM.installDev('husky lint-staged');
         createLintStagedRc();
         createHuskyPreCommitHook();
-        execSync('git init');
-        execSync('npx husky');
+        runCommand('git init');
+        runCommand('npx husky');
         updatePackageJson(packageJsonAdditions);
     },
 };
@@ -54,25 +53,17 @@ module.exports = {
 };
 `;
 
-    fs.writeFileSync(path.join(process.cwd(), '.lintstagedrc.js'), content, { encoding: 'utf8' });
+    writeProjectFile('.lintstagedrc.js', content);
 }
 
 function createHuskyPreCommitHook() {
-    const huskyDirPath = path.join(process.cwd(), '.husky');
-    const preCommitFilePath = path.join(huskyDirPath, 'pre-commit');
-
-    // Ensure the .husky directory exists
-    if (!fs.existsSync(huskyDirPath)) {
-        fs.mkdirSync(huskyDirPath);
-    }
-
     // Write the pre-commit hook script, set to executable
-    fs.writeFileSync(
-        preCommitFilePath,
+    writeProjectFile(
+        '.husky/pre-commit',
         `#!/bin/sh
 npx lint-staged
 `,
-        { mode: 0o755, encoding: 'utf8' }
+        { mode: 0o755 }
     );
 }
 
