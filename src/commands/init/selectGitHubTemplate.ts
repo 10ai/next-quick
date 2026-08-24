@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import execAsync from 'utils/exec-async.js';
+import execFileAsync from 'utils/exec-file-async.js';
 
 const templates = [
     { name: 'None', url: 'None' },
@@ -28,7 +28,7 @@ const action = async (answers: { template: string }, projectName: string, projec
 
 async function cloneTemplate(githubUrl: string, projectName: string): Promise<void> {
     console.log(`Cloning template from ${githubUrl} into ${projectName}...`);
-    const { stdout, stderr } = await execAsync(`git clone ${githubUrl} ${projectName}`);
+    const { stdout, stderr } = await execFileAsync('git', ['clone', '--', githubUrl, projectName]);
     console.log(stdout);
     if (stderr) {
         console.error(stderr);

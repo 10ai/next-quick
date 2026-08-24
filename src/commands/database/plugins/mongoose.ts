@@ -59,7 +59,7 @@ const mongoose: Plugin = {
                         },
                     },
                 ]);
-                url = url.replace('<password>', resPw.password);
+                url = url.replace('<password>', encodeURIComponent(resPw.password));
             }
             // Add the MONDODB_URL to the user's .env.local file
             writeToEnv('MONGODB_URL', url);
