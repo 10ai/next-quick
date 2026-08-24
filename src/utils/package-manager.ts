@@ -1,14 +1,18 @@
-import { execSync } from 'child_process';
+import { execFileSync } from 'child_process';
 
-function runCmd(cmd: string) {
-    execSync(cmd, { stdio: 'inherit' });
+function runNpm(args: string[]) {
+    execFileSync('npm', args, { stdio: 'inherit' });
+}
+
+function toPackageList(pkg: string) {
+    return pkg.trim().split(/\s+/).filter(Boolean);
 }
 
 export const NPM = {
     install: (pkg: string) => {
-        runCmd(`npm install ${pkg}`);
+        runNpm(['install', ...toPackageList(pkg)]);
     },
     installDev: (pkg: string) => {
-        runCmd(`npm install ${pkg} -D`);
+        runNpm(['install', '-D', ...toPackageList(pkg)]);
     },
 };

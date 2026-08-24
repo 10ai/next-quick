@@ -14,5 +14,6 @@ export default function middleware(req: NextRequest) {
 
 // How to match paths: https://nextjs.org/docs/app/building-your-application/routing/middleware#matcher
 export const config = {
-    matcher: ['/dashboard/:path*'],
+    // Protects the dashboard and every API route except Kinde's own auth endpoints
+    matcher: ['/dashboard/:path*', '/api/((?!auth).*)'],
 };
