@@ -15,7 +15,9 @@
     "scripts": {
         "start": "node ./dist/index.js",
         "build": "tsup && node src/scripts/copy-template-files.js",
-        "test": "echo \"Error: no test specified\" && exit 1",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "test:coverage": "vitest run --coverage",
         "prettier": "prettier --write",
         "lint": "eslint --ignore-path .eslintignore --ext .js,.ts,.tsx",
         "prepare": "husky",
@@ -62,6 +64,7 @@
         "@types/shelljs": "^0.8.15",
         "@typescript-eslint/eslint-plugin": "^7.0.1",
         "@typescript-eslint/parser": "^7.0.1",
+        "@vitest/coverage-v8": "^4.0.18",
         "eslint": "^8.56.0",
         "eslint-config-prettier": "^9.1.0",
         "husky": "^8.0.0",
@@ -70,7 +73,8 @@
         "shelljs": "^0.8.5",
         "ts-node": "^10.9.2",
         "tsup": "^8.0.2",
-        "typescript": "^5.3.3"
+        "typescript": "^5.3.3",
+        "vitest": "^4.0.18"
     },
     "husky": {
         "hooks": {
