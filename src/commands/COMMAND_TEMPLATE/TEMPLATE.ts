@@ -4,6 +4,7 @@ import pluginConfigFile from './plugins/config.json';
 
 import allPlugins from './plugins/index.js';
 import { ICommand } from 'types/ICommand.js';
+import { requirePlugin } from 'utils/install-plugins.js';
 
 /**
  * TEMPLATE
@@ -16,7 +17,7 @@ const COMMAND_NAME: ICommand = createCommand({
         const plugins = context.plugins;
 
         // Add stuff here, like inquirer prompts or other logic
-        plugins.prettier.install({});
+        await requirePlugin(plugins, 'prettier').install({});
     },
 });
 

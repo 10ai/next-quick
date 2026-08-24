@@ -1,11 +1,11 @@
 export interface StringIndexablePlugin {
     /* eslint-disable @typescript-eslint/no-explicit-any */
-    [key: string]: (packageJsonAdditions: any) => void;
+    [key: string]: (packageJsonAdditions: any) => void | Promise<void>;
 }
 
 interface BasePlugin {
     /* eslint-disable @typescript-eslint/no-explicit-any */
-    install: (packageJsonAdditions: any) => void;
+    install: (packageJsonAdditions: any) => void | Promise<void>;
 }
 
 export type Plugin = BasePlugin & StringIndexablePlugin;

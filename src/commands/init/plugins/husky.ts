@@ -4,6 +4,7 @@ import config from './config.json';
 import fs from 'fs';
 import path from 'path';
 import { execSync } from 'child_process';
+import { withContext } from 'utils/errors.js';
 
 /**
  * Set up husky pre-commit hooks
@@ -15,11 +16,19 @@ const husky: Plugin = {
         NPM.installDev('husky lint-staged');
         createLintStagedRc();
         createHuskyPreCommitHook();
-        execSync('git init');
-        execSync('npx husky');
+        run('git init');
+        run('npx husky');
         updatePackageJson(packageJsonAdditions);
     },
 };
+
+function run(cmd: string) {
+    try {
+        execSync(cmd, { stdio: 'inherit' });
+    } catch (error) {
+        throw withContext(`Command failed: ${cmd}`, error);
+    }
+}
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function updatePackageJson(packageJsonAdditions: any) {

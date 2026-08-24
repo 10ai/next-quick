@@ -4,6 +4,9 @@ import pluginConfigFile from './plugins/config.json';
 import allPlugins from './plugins/index.js';
 import { PluginRegistry } from 'types/plugin.js';
 import { ICommand } from 'types/ICommand.js';
+import { withContext } from 'utils/errors.js';
+import { requirePlugin } from 'utils/install-plugins.js';
+import { log } from 'utils/logger.js';
 
 /**
  * Adds a database to the project by prompting the user to select a database option.
@@ -21,26 +24,21 @@ const addDatabase: ICommand = createCommand({
             // { name: 'PostgreSQL', value: 'postgresql' },
             */
         ];
-        try {
-            const answers = await inquirer.prompt([
-                {
-                    type: 'list',
-                    name: 'database',
-                    message: 'Choose a database for your project:',
-                    choices: dbOptions.map((db) => db.name),
-                },
-            ]);
+        const answers = await inquirer.prompt([
+            {
+                type: 'list',
+                name: 'database',
+                message: 'Choose a database for your project:',
+                choices: dbOptions.map((db) => db.name),
+            },
+        ]);
 
-            const selectedOption = dbOptions.find((db) => db.name === answers.database);
-            if (!selectedOption) {
-                console.error('Invalid database selection.');
-                return;
-            }
-            // console.log(`Setting up ${selectedOption.name} for your project...`);
-            await setupDatabase(selectedOption.value, context.plugins);
-        } catch (error) {
-            console.error('Failed to add database:', error);
+        const selectedOption = dbOptions.find((db) => db.name === answers.database);
+        if (!selectedOption) {
+            throw new Error(`Invalid database selection: ${answers.database}`);
         }
+        // console.log(`Setting up ${selectedOption.name} for your project...`);
+        await setupDatabase(selectedOption.value, context.plugins);
     },
 });
 
@@ -49,7 +47,11 @@ async function setupDatabase(database: string, plugins: PluginRegistry) {
     switch (database) {
         case 'mongodb':
             pluginsToInstall.push('mongoose');
-            plugins.mongoose.install({});
+            try {
+                await requirePlugin(plugins, 'mongoose').install({});
+            } catch (error) {
+                throw withContext('Failed to set up MongoDB', error);
+            }
             break;
         case 'other':
             break;
@@ -71,7 +73,7 @@ async function setupDatabase(database: string, plugins: PluginRegistry) {
         //     console.error(`Error installing ${packageToInstall}:`, error);
         // }
     } else {
-        console.log('No database package specified for installation.');
+        log('No database package specified for installation.');
     }
 }
 

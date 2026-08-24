@@ -25,31 +25,21 @@ const deploy: ICommand = createCommand({
     plugins: allPlugins,
     pluginConfigFile,
     action: async () => {
-        inquirer
-            .prompt([
-                {
-                    type: 'list',
-                    name: 'target',
-                    message: 'Choose your deployment target:',
-                    choices: deploymentOptions.map((option) => option.name),
-                },
-            ])
-            .then(async (answers) => {
-                try {
-                    await validateGitHubStatus();
-                    const selectedOption = deploymentOptions.find((option) => option.name === answers.target);
-                    if (selectedOption)
-                        await askOpenPage(
-                            `Log in to ${selectedOption.name} to deploy your project`,
-                            selectedOption.url
-                        );
-                } catch (error) {
-                    console.error('Failed to deploy project:', error);
-                }
-            })
-            .catch((error) => {
-                console.error('Failed to prompt:', error);
-            });
+        const answers = await inquirer.prompt([
+            {
+                type: 'list',
+                name: 'target',
+                message: 'Choose your deployment target:',
+                choices: deploymentOptions.map((option) => option.name),
+            },
+        ]);
+
+        const selectedOption = deploymentOptions.find((option) => option.name === answers.target);
+        if (!selectedOption) {
+            throw new Error(`Unknown deployment target: ${answers.target}`);
+        }
+        await validateGitHubStatus();
+        await askOpenPage(`Log in to ${selectedOption.name} to deploy your project`, selectedOption.url);
     },
 });
 

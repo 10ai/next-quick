@@ -1,6 +1,7 @@
 import { ICommand } from 'types/ICommand.js';
 import { PluginRegistry, PluginConfigFile } from 'types/plugin.js';
 import { readConfig } from 'utils/read-config-file.js';
+import { log, LogLevel } from 'utils/logger.js';
 
 export default function createCommand(config: {
     requiresProjectInitialized: boolean;
@@ -20,7 +21,7 @@ export default function createCommand(config: {
                 const config = readConfig();
 
                 if (!config) {
-                    console.error('Project is not initialized.');
+                    log('Project is not initialized. Run next-quick init first.', LogLevel.error);
                     process.exit(1);
                 }
             }

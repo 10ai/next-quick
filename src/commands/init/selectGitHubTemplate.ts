@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import execAsync from 'utils/exec-async.js';
+import { log } from 'utils/logger.js';
+import { withContext } from 'utils/errors.js';
 
 const templates = [
     { name: 'None', url: 'None' },
@@ -22,16 +24,18 @@ const action = async (answers: { template: string }, projectName: string, projec
             await cloneTemplate(url, projectName);
         }
     } else {
-        console.error('Invalid template selected.');
+        throw new Error(`Invalid template selected: ${answers.template}`);
     }
 };
 
 async function cloneTemplate(githubUrl: string, projectName: string): Promise<void> {
-    console.log(`Cloning template from ${githubUrl} into ${projectName}...`);
-    const { stdout, stderr } = await execAsync(`git clone ${githubUrl} ${projectName}`);
-    console.log(stdout);
-    if (stderr) {
-        console.error(stderr);
+    log(`Cloning template from ${githubUrl} into ${projectName}...`);
+    try {
+        // git writes progress to stderr on success, so only a rejection means failure
+        const { stdout } = await execAsync(`git clone ${githubUrl} ${projectName}`);
+        log(stdout);
+    } catch (error) {
+        throw withContext(`Failed to clone template from ${githubUrl}`, error);
     }
 }
 
