@@ -1,18 +1,11 @@
-import inquirer from 'inquirer';
 import open from 'open';
 import colors from 'picocolors';
+import { confirmPrompt } from 'utils/inquirer/prompts.js';
 
 export async function askOpenPage(action: string, url: string) {
     const { cyan } = colors;
-    const answers = await inquirer.prompt([
-        {
-            type: 'confirm',
-            name: 'continue',
-            message: `\n${action}: ${cyan(url)}\nOpen page now?`,
-            default: true,
-        },
-    ]);
-    if (!answers.continue) {
+    const confirmed = await confirmPrompt(`\n${action}: ${cyan(url)}\nOpen page now?`);
+    if (!confirmed) {
         process.exit(1);
     }
     open(url);

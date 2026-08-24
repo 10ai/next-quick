@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { readJsonFile } from 'utils/fs/json-file.js';
 
 // Check if the .nextquickrc file exists in the current directory
 export function nextquickRcExists(): string | false {
@@ -14,14 +15,11 @@ export function nextquickRcExists(): string | false {
 export function readConfig(): { projectPath?: string } | undefined {
     const configPath = nextquickRcExists();
     if (configPath) {
-        const configFile = fs.readFileSync(configPath, 'utf-8');
-        try {
-            const config = JSON.parse(configFile);
-            return config;
-        } catch (error) {
-            console.error('Failed to parse .nextquickrc:', error);
+        const config = readJsonFile<{ projectPath?: string }>(configPath);
+        if (!config) {
             process.exit(1);
         }
+        return config;
     }
     console.error(
         '.nextquickrc does not exist in the current directory. Run `nextquick init` to create a new project.'

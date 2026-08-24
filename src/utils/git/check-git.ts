@@ -1,7 +1,7 @@
 import { execSync } from 'child_process';
-import inquirer from 'inquirer';
 import colors from 'picocolors';
 import { log, LogLevel } from 'utils/logger.js';
+import { confirmPrompt } from 'utils/inquirer/prompts.js';
 
 /**
  * Validates the current Git repository status to ensure that the project can be deployed.
@@ -23,16 +23,11 @@ async function validateGitHubStatus() {
         process.exit(1);
     }
     if (hasUnpushedChanges(true)) {
-        const answers = await inquirer.prompt([
-            {
-                type: 'confirm',
-                name: 'continue',
-                message: "You have uncommitted changes that won't be reflected in the deployment. Continue?",
-                default: false,
-                prefix: yellow('⚠️'),
-            },
-        ]);
-        if (!answers.continue) {
+        const confirmed = await confirmPrompt(
+            "You have uncommitted changes that won't be reflected in the deployment. Continue?",
+            { default: false, prefix: yellow('⚠️') }
+        );
+        if (!confirmed) {
             process.exit(1);
         }
     }

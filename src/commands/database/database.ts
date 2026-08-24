@@ -1,9 +1,10 @@
-import inquirer from 'inquirer';
 import createCommand from '../createCommand.js';
 import pluginConfigFile from './plugins/config.json';
 import allPlugins from './plugins/index.js';
 import { PluginRegistry } from 'types/plugin.js';
 import { ICommand } from 'types/ICommand.js';
+import { selectOption } from 'utils/inquirer/prompts.js';
+import { logFailure } from 'utils/logger.js';
 
 /**
  * Adds a database to the project by prompting the user to select a database option.
@@ -22,24 +23,18 @@ const addDatabase: ICommand = createCommand({
             */
         ];
         try {
-            const answers = await inquirer.prompt([
-                {
-                    type: 'list',
-                    name: 'database',
-                    message: 'Choose a database for your project:',
-                    choices: dbOptions.map((db) => db.name),
-                },
-            ]);
-
-            const selectedOption = dbOptions.find((db) => db.name === answers.database);
+            const selectedOption = await selectOption({
+                message: 'Choose a database for your project:',
+                options: dbOptions,
+                name: 'database',
+                invalidMessage: 'Invalid database selection.',
+            });
             if (!selectedOption) {
-                console.error('Invalid database selection.');
                 return;
             }
-            // console.log(`Setting up ${selectedOption.name} for your project...`);
             await setupDatabase(selectedOption.value, context.plugins);
         } catch (error) {
-            console.error('Failed to add database:', error);
+            logFailure('Failed to add database', error);
         }
     },
 });
@@ -62,15 +57,7 @@ async function setupDatabase(database: string, plugins: PluginRegistry) {
         //     break;
         */
     }
-    if (pluginsToInstall.length > 0) {
-        // try {
-        //     console.log(`Installing ${packageToInstall} in ${projectPath}...`);
-        //     // NPM.install(packageToInstall);
-        //     console.log(`${packageToInstall} installed successfully.`);
-        // } catch (error) {
-        //     console.error(`Error installing ${packageToInstall}:`, error);
-        // }
-    } else {
+    if (pluginsToInstall.length === 0) {
         console.log('No database package specified for installation.');
     }
 }

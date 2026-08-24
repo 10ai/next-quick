@@ -1,6 +1,5 @@
 import { Plugin } from 'types/plugin.js';
-import path from 'path';
-import fs from 'fs';
+import writeProjectFile from 'utils/fs/write-project-file.js';
 
 /**
  * EsLint should already be installed in create-next-app,
@@ -16,11 +15,10 @@ const eslint: Plugin = {
 };
 
 function createEslintIgnore() {
-    fs.writeFileSync(
-        path.join(process.cwd(), '.eslintignore'),
+    writeProjectFile(
+        '.eslintignore',
         `*.json
-`,
-        { encoding: 'utf8' }
+`
     );
 }
 

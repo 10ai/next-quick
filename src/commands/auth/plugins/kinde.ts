@@ -1,10 +1,10 @@
-import inquirer from 'inquirer';
 import colors from 'picocolors';
 import { Plugin } from 'types/plugin.js';
 import { NPM } from 'utils/package-manager.js';
 import templateCopyTransfer from 'utils/template-copy-transfer.js';
 import { log, LogLevel, LogColor } from 'utils/logger.js';
 import { askOpenPage } from 'utils/inquirer/ask-open-page.js';
+import { confirmPrompt } from 'utils/inquirer/prompts.js';
 import checkEnvVars from 'utils/env/check-env-vars.js';
 
 /**
@@ -32,14 +32,7 @@ const kinde: Plugin = {
         steps.forEach((step, index) => {
             log(`${index + 1}. ${step}`);
         });
-        await inquirer.prompt([
-            {
-                type: 'confirm',
-                name: 'continue',
-                message: 'Continue to next steps?',
-                default: true,
-            },
-        ]);
+        await confirmPrompt('Continue to next steps?');
         log(
             `Under ${bold('Quick start')}, a few steps have already been completed for you on behalf of this CLI:`,
             undefined,
@@ -62,14 +55,7 @@ const kinde: Plugin = {
             'KINDE_POST_LOGIN_REDIRECT_URL',
         ];
         while (!finishedEnv) {
-            await inquirer.prompt([
-                {
-                    type: 'confirm',
-                    name: 'done',
-                    message: 'Done?',
-                    default: true,
-                },
-            ]);
+            await confirmPrompt('Done?');
 
             if (checkEnvVars(requiredEnvVars)) {
                 log('Auth is now set up. It was that easy! 🎉', LogLevel.success, undefined, true);

@@ -1,7 +1,6 @@
 import { Plugin } from 'types/plugin.js';
 import { NPM } from 'utils/package-manager.js';
-import path from 'path';
-import fs from 'fs';
+import writeProjectFile from 'utils/fs/write-project-file.js';
 
 const jest: Plugin = {
     install: () => {
@@ -13,8 +12,7 @@ const jest: Plugin = {
         console.log(cyan('Creating Jest config file. Please follow steps below:'));
         execSync('npm init jest@latest', { stdio: 'inherit' });
         */
-        const targetPath = path.join(process.cwd(), 'jest.config.ts');
-        fs.writeFileSync(targetPath, jestConfigTemplate);
+        writeProjectFile('jest.config.ts', jestConfigTemplate);
     },
 };
 

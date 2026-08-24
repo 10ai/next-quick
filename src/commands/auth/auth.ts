@@ -1,10 +1,10 @@
-import inquirer from 'inquirer';
 import createCommand from '../createCommand.js';
 import pluginConfigFile from './plugins/config.json';
 
 import allPlugins from './plugins/index.js';
 import { ICommand } from 'types/ICommand.js';
-import { log } from 'utils/logger.js';
+import { log, logFailure } from 'utils/logger.js';
+import { selectOption } from 'utils/inquirer/prompts.js';
 import colors from 'picocolors';
 
 /**
@@ -21,18 +21,13 @@ const auth: ICommand = createCommand({
             { name: 'Other - I will set up auth myself', value: 'other' },
         ];
         try {
-            const answers = await inquirer.prompt([
-                {
-                    type: 'list',
-                    name: 'auth',
-                    message: 'Choose an authentication option for your project:',
-                    choices: authOptions.map((auth) => auth.name),
-                },
-            ]);
-
-            const selectedOption = authOptions.find((auth) => auth.name === answers.auth);
+            const selectedOption = await selectOption({
+                message: 'Choose an authentication option for your project:',
+                options: authOptions,
+                name: 'auth',
+                invalidMessage: 'Invalid auth selection.',
+            });
             if (!selectedOption) {
-                console.error('Invalid auth selection.');
                 return;
             }
             const { cyan } = colors;
@@ -45,7 +40,7 @@ const auth: ICommand = createCommand({
                     break;
             }
         } catch (error) {
-            console.error('Failed to add auth:', error);
+            logFailure('Failed to add auth', error);
         }
     },
 });

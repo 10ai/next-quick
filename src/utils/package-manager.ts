@@ -1,14 +1,10 @@
-import { execSync } from 'child_process';
-
-function runCmd(cmd: string) {
-    execSync(cmd, { stdio: 'inherit' });
-}
+import runCommand from 'utils/exec.js';
 
 export const NPM = {
     install: (pkg: string) => {
-        runCmd(`npm install ${pkg}`);
+        runCommand(`npm install ${pkg}`);
     },
     installDev: (pkg: string) => {
-        runCmd(`npm install ${pkg} -D`);
+        runCommand(`npm install ${pkg} -D`);
     },
 };

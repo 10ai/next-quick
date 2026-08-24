@@ -1,10 +1,10 @@
-import inquirer from 'inquirer';
 import { Plugin } from 'types/plugin.js';
 import { NPM } from 'utils/package-manager.js';
 import writeToEnv from 'utils/env/write-to-env.js';
-import { log, LogColor, LogLevel } from 'utils/logger.js';
+import { log, logFailure, LogColor, LogLevel } from 'utils/logger.js';
 import templateCopyTransfer from 'utils/template-copy-transfer.js';
 import { askOpenPage } from 'utils/inquirer/ask-open-page.js';
+import { promptRequiredInput } from 'utils/inquirer/prompts.js';
 
 // MongoDB with Mongoose ORM
 const mongoose: Plugin = {
@@ -24,20 +24,11 @@ const mongoose: Plugin = {
                 LogColor.cyan,
                 true
             );
-            const resUrl = await inquirer.prompt([
-                {
-                    type: 'input',
-                    name: 'url',
-                    message: 'Enter your MongoDB connection URL:',
-                    validate: (input) => {
-                        if (input.length === 0) {
-                            return 'MongoDB connection URL cannot be empty.';
-                        }
-                        return true;
-                    },
-                },
-            ]);
-            let url = resUrl.url;
+            let url = await promptRequiredInput({
+                message: 'Enter your MongoDB connection URL:',
+                emptyMessage: 'MongoDB connection URL cannot be empty.',
+                name: 'url',
+            });
             // If "<password>" is in the URL, replace it with the actual password by prompting the user
             if (url.includes('<password>')) {
                 log(
@@ -46,20 +37,13 @@ const mongoose: Plugin = {
                     LogColor.cyan,
                     true
                 );
-                const resPw = await inquirer.prompt([
-                    {
-                        type: 'password',
-                        name: 'password',
-                        message: 'Enter your database user password:',
-                        validate: (input) => {
-                            if (input.length === 0) {
-                                return 'Database user password cannot be empty.';
-                            }
-                            return true;
-                        },
-                    },
-                ]);
-                url = url.replace('<password>', resPw.password);
+                const password = await promptRequiredInput({
+                    message: 'Enter your database user password:',
+                    emptyMessage: 'Database user password cannot be empty.',
+                    name: 'password',
+                    password: true,
+                });
+                url = url.replace('<password>', password);
             }
             // Add the MONDODB_URL to the user's .env.local file
             writeToEnv('MONGODB_URL', url);
@@ -73,7 +57,7 @@ const mongoose: Plugin = {
                 true
             );
         } catch (error) {
-            console.error('Failed to set up database for project:', error);
+            logFailure('Failed to set up database for project', error);
         }
     },
 };
